@@ -1,0 +1,132 @@
+1-)Veri tabanının oluşturulması için kullanılan kod:
+CREATE DATABASE foy3
+ON PRIMARY
+(
+    NAME = foy3_data,
+    FILENAME = 'C:\foy3\foy3.mdf',
+    SIZE = 8MB,
+    MAXSIZE = UNLIMITED,
+    FILEGROWTH = 10%
+)
+LOG ON
+(
+    NAME = foy3_log,
+    FILENAME = 'C:\foy3\foy3.ldf',
+    SIZE = 8MB,
+    MAXSIZE = UNLIMITED,
+    FILEGROWTH = 10%
+);
+
+2-)Tabloların ve ilişkilerin oluşturulması için kullanılan kod:
+CREATE TABLE birimler (
+    birim_id INT PRIMARY KEY IDENTITY(1,1),
+    birim_ad CHAR(25) NOT NULL
+);
+
+CREATE TABLE calisanlar (
+    calisan_id INT PRIMARY KEY IDENTITY(1,1),
+    ad CHAR(25) NOT NULL,
+    soyad CHAR(25) NOT NULL,
+    maas INT NOT NULL,
+    katilmaTarih DATETIME,
+    calisan_birim_id INT,
+    FOREIGN KEY (calisan_birim_id) REFERENCES birimler(birim_id)
+);
+
+CREATE TABLE ikramiye (
+    ikramiye_calisan_id INT,
+    ikramiye_ucret INT,
+    ikramiye_tarih DATETIME,
+    FOREIGN KEY (ikramiye_calisan_id) REFERENCES calisanlar(calisan_id)
+);
+
+CREATE TABLE unvan (
+    unvan_calisan_id INT,
+    unvan_calisan CHAR(25),
+    unvan_tarih DATETIME,
+    FOREIGN KEY (unvan_calisan_id) REFERENCES calisanlar(calisan_id)
+);
+
+3-)Tablolara verilerin eklenmesi için kullanılan kod:
+INSERT INTO birimler (birim_ad) VALUES
+('Yazılım'),
+('Donanım'),
+('Güvenlik');
+
+INSERT INTO calisanlar (ad, soyad, maas, katilmaTarih, calisan_birim_id) VALUES
+('İsmail', 'İşeri', 100000, '2014-02-20', 1),
+('Hami', 'Satılmış', 80000, '2014-06-11', 1),
+('Durmuş', 'Şahin', 300000, '2014-02-20', 2),
+('Kağan', 'Yazar', 500000, '2014-02-20', 3),
+('Meryem', 'Soysaldı', 500000, '2014-06-11', 3),
+('Duygu', 'Akşehir', 200000, '2014-06-11', 2),
+('Kübra', 'Seyhan', 75000, '2014-01-20', 1),
+('Gülcan', 'Yıldız', 90000, '2014-04-11', 3);
+
+INSERT INTO ikramiye (ikramiye_calisan_id, ikramiye_ucret, ikramiye_tarih) VALUES
+(1, 5000, '2016-02-20'),
+(2, 3000, '2016-06-11'),
+(3, 4000, '2016-02-20'),
+(1, 4500, '2016-02-20'),
+(2, 3500, '2016-06-11');
+
+INSERT INTO unvan (unvan_calisan_id, unvan_calisan, unvan_tarih) VALUES
+(1, 'Yönetici', '2016-02-20'),
+(2, 'Personel', '2016-06-11'),
+(8, 'Personel', '2016-06-11'),
+(5, 'Müdür', '2016-06-11'),
+(4, 'Yönetici Yardımcısı', '2016-06-11'),
+(7, 'Personel', '2016-06-11'),
+(6, 'Takım Lideri', '2016-06-11'),
+(3, 'Takım Lideri', '2016-06-11');
+
+4-)Tablolardaki verilerin görüntülenmesi için kullanılan kod:
+SELECT * FROM birimler;
+SELECT * FROM calisanlar;
+SELECT * FROM ikramiye;
+SELECT * FROM unvan;
+
+5-)“Yazılım” veya “Donanım” birimlerinde çalışanların ad, soyad ve maaş bilgilerini listeleyen SQL sorgusu
+SELECT calisanlar.ad,calisanlar.soyad,calisanlar.maas FROM calisanlar
+JOIN birimler ON calisanlar.calisan_birim_id = birimler.birim_id
+WHERE birimler.birim_ad IN ('Yazılım', 'Donanım');
+
+6-)Maaşı en yüksek olan çalışanların ad, soyad ve maaş bilgilerini listeleyen SQL sorgusu
+SELECT calisanlar.ad,calisanlar.soyad,calisanlar.maas FROM calisanlar
+WHERE calisanlar.maas = ( SELECT MAX(maas) FROM calisanlar );
+
+7-)Birimlerin her birinde kaç adet çalışan olduğunu ve birimlerin isimlerini listeleyen sorgu
+SELECT birimler.birim_ad AS BirimAdi, COUNT(calisanlar.calisan_id) AS CalisanSayisi
+FROM birimler INNER JOIN calisanlar ON birimler.birim_id = calisanlar.calisan_birim_id
+GROUP BY birimler.birim_ad;
+
+8-)Birden fazla çalışana ait olan unvanların isimlerini ve o unvan altında çalışanların sayısını listeleyen sorgu
+SELECT unvan.unvan_calisan AS UnvanAdi, COUNT(unvan.unvan_calisan_id) AS CalisanSayisi
+FROM unvan GROUP BY unvan.unvan_calisan
+HAVING COUNT(unvan.unvan_calisan_id) > 1;
+
+9-)Maaşları “50000” ve “100000” arasında değişen çalışanların ad, soyad ve maaş bilgilerini listeleyen sorgu
+SELECT ad, soyad, maas FROM calisanlar
+WHERE maas BETWEEN 50000 AND 100000;
+
+10-)İkramiye hakkına sahip çalışanlara ait ad, soyad, birim, unvan ve ikramiye ücreti bilgilerini listeleyen sorgu
+SELECT calisanlar.ad, calisanlar.soyad, birimler.birim_ad, unvan.unvan_calisan 
+AS unvan, ikramiye.ikramiye_ucret
+FROM calisanlar
+JOIN birimler ON calisanlar.calisan_birim_id = birimler.birim_id
+JOIN unvan ON calisanlar.calisan_id = unvan.unvan_calisan_id
+JOIN ikramiye ON calisanlar.calisan_id = ikramiye.ikramiye_calisan_id;
+
+11-)Ünvanı “Yönetici” ve “Müdür” olan çalışanların ad, soyad ve ünvanlarını listeleyen sorgu
+SELECT calisanlar.ad, calisanlar.soyad, unvan.unvan_calisan 
+AS unvan FROM calisanlar
+JOIN unvan ON calisanlar.calisan_id = unvan.unvan_calisan_id
+WHERE unvan.unvan_calisan IN ('Yönetici', 'Müdür');
+
+12-)Her bir birimde en yüksek maaş alan çalışanların ad, soyad ve maaş bilgilerini listeleyen sorgu
+SELECT calisanlar.ad, calisanlar.soyad, calisanlar.maas
+FROM calisanlar WHERE calisanlar.maas 
+IN (
+SELECT MAX(maas) FROM calisanlar GROUP BY calisan_birim_id
+);
+
